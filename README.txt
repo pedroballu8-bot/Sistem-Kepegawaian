@@ -43,3 +43,12 @@ Penggajian dan laporan (v3)
   Tunjangan, bonus, dan potongan bisa diubah; tombol Bayar menandai slip dibayar (lalu terkunci), Slip mencetak slip gaji.
 - Menu Laporan: Daftar pegawai, Rekap absensi bulanan, Rekap penggajian bulanan. Tombol cetak
   membuka jendela cetak; pilih "Simpan sebagai PDF" untuk membuat PDF.
+
+Login terpisah admin dan pegawai (v4)
+1. Buka schema-peran.sql, GANTI 'GANTI-KODE-ADMIN' dengan kode rahasia pilihanmu, lalu jalankan di SQL Editor
+   (setelah schema.sql, schema-absensi.sql, dan schema-gaji.sql). Akun lama yang sudah punya data otomatis jadi admin.
+2. Admin: pilih peran "Admin", tab Daftar, isi kode admin. Admin mengelola semua data seperti sebelumnya.
+3. Admin mengisi NIP dan EMAIL tiap pegawai di menu Pegawai.
+4. Pegawai: pilih peran "Pegawai", tab Daftar, isi NIP dan email yang SAMA dengan data dari admin.
+   Pegawai hanya bisa melihat profil, jadwal, absensi, dan slip gaji miliknya (slip yang sudah Dibayar).
+5. Di tabel Pegawai (admin), tulisan "Akun aktif" menandai pegawai yang sudah mendaftar.

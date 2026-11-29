@@ -33,6 +33,7 @@
       else rows = res.data || [];
       render();
       loadToday();
+      loadAkun();
     });
   }
 
@@ -89,7 +90,7 @@
     });
     $("rows").innerHTML = list.map(function(r){
       return '<tr>' +
-        '<td><div class="name">' + esc(r.nama) + '</div><div class="sku">NIP ' + esc(r.nip) + '</div></td>' +
+        '<td><div class="name">' + esc(r.nama) + '</div><div class="sku">NIP ' + esc(r.nip) + (linked.has(r.id) ? ' | Akun aktif' : '') + '</div></td>' +
         '<td>' + esc(r.jabatan || "-") + '<div class="sku">' + esc(r.departemen || "-") + '</div></td>' +
         '<td><span class="badge ' + (r.status_kerja === "Kontrak" ? "low" : "") + '">' + esc(r.status_kerja) + '</span>' +
           (r.aktif ? "" : ' <span class="badge out">Nonaktif</span>') + '</td>' +
@@ -335,7 +336,7 @@
   function monthRange(per){ var p = per.split("-"); return [per + "-01", fmtD(new Date(+p[0], +p[1], 0))]; }
   function bulanLabel(per){ var p = per.split("-"); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" }); }
   function fmtFull(d){ return new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }); }
-  function userName(){ return $("userLabel").textContent.replace(/^Halo, /, ""); }
+  function userName(){ return ($("portal").hidden ? $("userLabel") : $("pUser")).textContent.replace(/^Halo, /, "").replace(/ \(Admin\)$/, ""); }
   function namaPegawai(id){ var p = rows.find(function(x){ return x.id === id; }); return p ? p.nama : "Pegawai dihapus"; }
   function byNama(a, b){ return namaPegawai(a.pegawai_id).localeCompare(namaPegawai(b.pegawai_id), "id"); }
   function printHtml(html, pageCss){
@@ -503,7 +504,15 @@
     printHtml(lastLap, "@page{size:A4 landscape;margin:12mm}");
   });
 
-  // ===== Autentikasi (Supabase Auth) =====
+  function loadAkun(){
+    return db.from("profil").select("pegawai_id").not("pegawai_id", "is", null).then(function(res){
+      linked = new Set((res.data || []).map(function(x){ return x.pegawai_id; }));
+      render();
+    });
+  }
+
+  // ===== Autentikasi dan peran =====
+  var chosenRole = "admin", role = null, linked = new Set();
   function showTab(which){
     var isLogin = which === "login";
     $("loginForm").hidden = !isLogin;
@@ -512,29 +521,55 @@
     $("tabReg").setAttribute("aria-selected", !isLogin);
     $("lErr").textContent = ""; $("rErr").textContent = "";
   }
+  function applyRoleUI(){
+    var adm = chosenRole === "admin";
+    $("roleAdmin").setAttribute("aria-selected", adm);
+    $("rolePegawai").setAttribute("aria-selected", !adm);
+    document.querySelectorAll("[data-role]").forEach(function(el){ el.hidden = el.dataset.role !== chosenRole; });
+    $("rNip").required = !adm; $("rKode").required = adm;
+    $("authHint").textContent = adm ? "Pendaftaran admin memerlukan kode admin dari pemilik coffee shop."
+      : "Pendaftaran pegawai memerlukan NIP dan email yang sudah dicatat admin.";
+    $("lErr").textContent = ""; $("rErr").textContent = "";
+  }
   $("tabLogin").addEventListener("click", function(){ showTab("login"); });
   $("tabReg").addEventListener("click", function(){ showTab("reg"); });
+  $("roleAdmin").addEventListener("click", function(){ chosenRole = "admin"; applyRoleUI(); });
+  $("rolePegawai").addEventListener("click", function(){ chosenRole = "pegawai"; applyRoleUI(); });
 
-  function startApp(user){
-    var meta = user.user_metadata || {};
-    $("userLabel").textContent = "Halo, " + (meta.nama || user.email);
-    $("auth").hidden = true;
-    $("app").hidden = false;
-    setView("dash");
-    load();
+  function deny(msg){
+    return db.auth.signOut().then(function(){ $("lErr").textContent = msg; $("rErr").textContent = msg; });
   }
-
-  $("btnLogout").addEventListener("click", function(){
+  function enter(user, expect){
+    return db.from("profil").select("role,nama,pegawai_id").eq("id", user.id).maybeSingle().then(function(res){
+      var pr = res.data;
+      if (res.error || !pr) return deny("Akun ini belum terdaftar sebagai admin atau pegawai. Hubungi admin.");
+      if (expect && pr.role !== expect) return deny("Akun ini terdaftar sebagai " + pr.role + ". Pilih peran " + pr.role + " di atas.");
+      role = pr.role;
+      var nama = pr.nama || (user.user_metadata || {}).nama || user.email;
+      $("auth").hidden = true;
+      if (role === "admin") {
+        $("userLabel").textContent = "Halo, " + nama + " (Admin)";
+        $("app").hidden = false; $("portal").hidden = true;
+        setView("dash"); load();
+      } else {
+        $("pUser").textContent = "Halo, " + nama;
+        $("portal").hidden = false; $("app").hidden = true;
+        setPv("home"); loadPortal();
+      }
+    });
+  }
+  function logout(){
     db.auth.signOut().then(function(){
-      rows = [];
-      if ($("dlg").open) $("dlg").close();
-      $("app").hidden = true;
-      $("auth").hidden = false;
+      rows = []; role = null;
+      ["dlg", "dlgT"].forEach(function(id){ var d = $(id); if (d && d.open) d.close(); });
+      $("app").hidden = true; $("portal").hidden = true; $("auth").hidden = false;
       $("loginForm").reset(); $("regForm").reset();
-      showTab("login");
+      showTab("login"); applyRoleUI();
       $("lUser").focus();
     });
-  });
+  }
+  $("btnLogout").addEventListener("click", logout);
+  $("pLogout").addEventListener("click", logout);
 
   $("regForm").addEventListener("submit", function(e){
     e.preventDefault();
@@ -543,13 +578,20 @@
     var pass = $("rPass").value;
     if (pass.length < 6) { err.textContent = "Kata sandi minimal 6 karakter."; return; }
     if (pass !== $("rPass2").value) { err.textContent = "Kata sandi dan pengulangannya belum sama."; return; }
+    var meta = { nama: $("rNama").value.trim(), peran: chosenRole };
+    if (chosenRole === "admin") meta.kode = $("rKode").value.trim(); else meta.nip = $("rNip").value.trim();
+    var peran = chosenRole;
     err.textContent = "Membuat akun...";
-    db.auth.signUp({ email: $("rUser").value.trim(), password: pass, options: { data: { nama: $("rNama").value.trim() } } })
-      .then(function(res){
-        if (res.error) { err.textContent = res.error.message; return; }
-        if (res.data.session) { err.textContent = ""; startApp(res.data.user); toast("Akun berhasil dibuat"); }
-        else { err.textContent = "Akun dibuat. Cek email untuk konfirmasi, lalu masuk."; }
-      });
+    db.auth.signUp({ email: $("rUser").value.trim(), password: pass, options: { data: meta } }).then(function(res){
+      if (res.error) {
+        err.textContent = /database error/i.test(res.error.message)
+          ? (peran === "admin" ? "Pendaftaran admin ditolak. Periksa kode admin." : "NIP dan email tidak cocok dengan data pegawai, atau pegawai ini sudah punya akun.")
+          : res.error.message;
+        return;
+      }
+      if (res.data.session) { err.textContent = ""; return enter(res.data.user, peran).then(function(){ toast("Akun berhasil dibuat"); }); }
+      err.textContent = "Akun dibuat. Cek email untuk konfirmasi, lalu masuk.";
+    });
   });
 
   $("loginForm").addEventListener("submit", function(e){
@@ -559,20 +601,89 @@
     err.textContent = "Memeriksa...";
     db.auth.signInWithPassword({ email: $("lUser").value.trim(), password: $("lPass").value }).then(function(res){
       if (res.error) {
-        err.textContent = /confirm/i.test(res.error.message)
-          ? "Email belum dikonfirmasi. Cek kotak masuk emailmu."
-          : "Email atau kata sandi salah.";
+        err.textContent = /confirm/i.test(res.error.message) ? "Email belum dikonfirmasi. Cek kotak masuk emailmu." : "Email atau kata sandi salah.";
         return;
       }
       err.textContent = "";
-      startApp(res.data.user);
+      return enter(res.data.user, chosenRole);
     });
   });
 
+  // ===== Portal pegawai (hanya baca) =====
+  var pWeek = mondayOf(todayStr()), pJadwal = [], pSlip = [];
+  function setPv(v){
+    $("pvHome").hidden = v !== "home"; $("pvAbs").hidden = v !== "abs"; $("pvSlip").hidden = v !== "slip";
+    document.querySelectorAll("[data-pv]").forEach(function(b){ b.setAttribute("aria-selected", b.dataset.pv === v); });
+    if (v === "abs") { $("paBulan").value = $("paBulan").value || thisMonth(); loadPAbs(); }
+    if (v === "slip") loadPSlip();
+  }
+  document.querySelectorAll("[data-pv]").forEach(function(b){ b.addEventListener("click", function(){ setPv(b.dataset.pv); }); });
+
+  function loadPortal(){
+    return db.from("pegawai").select("*").then(function(res){
+      rows = res.data || [];
+      var p = rows[0];
+      $("pProfil").innerHTML = p ? [["Jabatan", p.jabatan || "-"], ["Bagian", p.departemen || "-"], ["Status kerja", p.status_kerja], ["Tanggal masuk", fmtTgl(p.tanggal_masuk)]]
+        .map(function(x){ return '<div class="stat"><b style="font-size:1.25rem">' + esc(x[1]) + '</b><span>' + x[0] + '</span></div>'; }).join("")
+        : '<p class="muted">Data pegawai tidak ditemukan. Hubungi admin.</p>';
+      return loadPJadwal();
+    });
+  }
+  function loadPJadwal(){
+    return db.from("jadwal").select("*").gte("tanggal", pWeek).lte("tanggal", addDays(pWeek, 6)).then(function(res){
+      pJadwal = res.data || [];
+      var days = [], nm = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"], i;
+      for (i = 0; i < 7; i++) days.push(addDays(pWeek, i));
+      $("pjLabel").textContent = fmtTgl(days[0]) + " sampai " + fmtTgl(days[6]);
+      $("pjHead").innerHTML = '<tr>' + days.map(function(d, k){ return '<th>' + nm[k] + '<div class="sku">' + parseD(d).getDate() + '</div></th>'; }).join("") + '</tr>';
+      $("pjRows").innerHTML = '<tr>' + days.map(function(d){
+        var j = pJadwal.find(function(x){ return x.tanggal === d; }), sh = j ? j.shift : "";
+        return '<td>' + (sh ? (SHIFTS[sh] ? sh + '<div class="sku">' + SHIFTS[sh][0] + '–' + SHIFTS[sh][1] + '</div>' : "Libur") : "-") + '</td>';
+      }).join("") + '</tr>';
+    });
+  }
+  $("pjPrev").addEventListener("click", function(){ pWeek = addDays(pWeek, -7); loadPJadwal(); });
+  $("pjNext").addEventListener("click", function(){ pWeek = addDays(pWeek, 7); loadPJadwal(); });
+  $("pjIni").addEventListener("click", function(){ pWeek = mondayOf(todayStr()); loadPJadwal(); });
+
+  function loadPAbs(){
+    var per = $("paBulan").value || thisMonth(), rg = monthRange(per);
+    return db.from("absensi").select("*").gte("tanggal", rg[0]).lte("tanggal", rg[1]).order("tanggal").then(function(res){
+      var list = res.data || [], c = { Hadir: 0, Terlambat: 0, Izin: 0, Sakit: 0, Alpa: 0 };
+      list.forEach(function(a){ if (c[a.status] != null) c[a.status]++; });
+      $("paStats").innerHTML = [["Hadir", c.Hadir], ["Terlambat", c.Terlambat], ["Izin atau sakit", c.Izin + c.Sakit], ["Alpa", c.Alpa]]
+        .map(function(x){ return '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join("");
+      $("paRows").innerHTML = list.map(function(a){
+        return '<tr><td>' + fmtTgl(a.tanggal) + '</td><td><span class="badge ' + (a.status === "Hadir" ? "" : (a.status === "Alpa" ? "out" : "low")) + '">' + a.status + '</span></td><td>' +
+          fmtJam(a.jam_masuk) + '</td><td>' + fmtJam(a.jam_keluar) + '</td></tr>';
+      }).join("");
+      $("paEmpty").hidden = list.length > 0;
+    });
+  }
+  $("paBulan").addEventListener("input", loadPAbs);
+
+  function loadPSlip(){
+    return db.from("gaji").select("*").order("periode", { ascending: false }).then(function(res){
+      pSlip = res.data || [];
+      $("psRows").innerHTML = pSlip.map(function(g){
+        return '<tr><td class="name">' + bulanLabel(g.periode) + '</td><td class="num">' + rupiah(g.gaji_pokok) + '</td><td class="num"><b>' + rupiah(g.total) + '</b></td>' +
+          '<td>' + fmtTgl(g.dibayar_pada) + '</td><td><div class="row-actions"><button data-id="' + g.id + '">Slip</button></div></td></tr>';
+      }).join("");
+      $("psEmpty").hidden = pSlip.length > 0;
+    });
+  }
+  $("psRows").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-id]");
+    var g = b && pSlip.find(function(x){ return x.id === b.dataset.id; });
+    if (g) printHtml(slipHtml(g), "@page{size:A5;margin:12mm}");
+  });
+
+  // ===== Mulai =====
+  applyRoleUI();
   if (!db) { $("lErr").textContent = NOT_CONFIGURED; }
   else {
     db.auth.getSession().then(function(r){
-      if (r.data && r.data.session) startApp(r.data.session.user);
+      if (r.data && r.data.session) enter(r.data.session.user, null);
     });
   }
 })();

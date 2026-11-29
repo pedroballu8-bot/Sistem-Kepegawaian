@@ -11,8 +11,12 @@
 <main class="auth" id="auth">
   <div class="auth-card">
     <h1>☕ Kepegawaian Coffee Shop</h1>
-    <p class="sub">Masuk atau buat akun untuk mengelola pegawai coffee shop.</p>
-    <div class="tabs" role="tablist">
+    <p class="sub">Pilih peran, lalu masuk atau buat akun.</p>
+    <div class="tabs" role="tablist" aria-label="Peran">
+      <button type="button" role="tab" id="roleAdmin" aria-selected="true">Admin</button>
+      <button type="button" role="tab" id="rolePegawai" aria-selected="false">Pegawai</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Aksi">
       <button type="button" role="tab" id="tabLogin" aria-selected="true">Masuk</button>
       <button type="button" role="tab" id="tabReg" aria-selected="false">Daftar</button>
     </div>
@@ -24,13 +28,15 @@
     </form>
     <form id="regForm" autocomplete="on" hidden>
       <label>Nama lengkap<input id="rNama" autocomplete="name" maxlength="60" required></label>
+      <label data-role="pegawai" hidden>NIP<input id="rNip" maxlength="30"></label>
       <label>Email<input id="rUser" type="email" autocomplete="email" required></label>
       <label>Kata sandi<input id="rPass" type="password" autocomplete="new-password" minlength="6" placeholder="minimal 6 karakter" required></label>
       <label>Ulangi kata sandi<input id="rPass2" type="password" autocomplete="new-password" required></label>
+      <label data-role="admin">Kode admin<input id="rKode" type="password" autocomplete="off"></label>
       <p class="err" id="rErr" role="alert"></p>
       <button type="submit" class="primary">Buat akun</button>
     </form>
-    <p class="hint">Akun dan data tersimpan di database Supabase.</p>
+    <p class="hint" id="authHint"></p>
   </div>
 </main>
 
@@ -160,6 +166,54 @@
   </div>
 </div>
 
+<div class="wrap" id="portal" hidden>
+  <header>
+    <div>
+      <h1>☕ Portal Pegawai</h1>
+      <p>Lihat jadwal, absensi, dan slip gaji kamu.</p>
+    </div>
+    <div class="userbox"><span id="pUser"></span><button id="pLogout">Keluar</button></div>
+  </header>
+  <nav class="nav" aria-label="Menu pegawai">
+    <button type="button" data-pv="home" aria-selected="true">Beranda</button>
+    <button type="button" data-pv="abs" aria-selected="false">Absensi saya</button>
+    <button type="button" data-pv="slip" aria-selected="false">Slip gaji</button>
+  </nav>
+  <div id="pvHome">
+    <section class="stats" id="pProfil" aria-label="Profil"></section>
+    <section class="panel">
+      <h2>Jadwal kerja</h2>
+      <div class="tools">
+        <button type="button" id="pjPrev">Minggu sebelumnya</button>
+        <button type="button" id="pjIni">Minggu ini</button>
+        <button type="button" id="pjNext">Minggu berikutnya</button>
+        <span class="muted" id="pjLabel"></span>
+      </div>
+      <div class="table-scroll"><table><thead id="pjHead"></thead><tbody id="pjRows"></tbody></table></div>
+    </section>
+  </div>
+  <div id="pvAbs" hidden>
+    <div class="tools"><input type="month" id="paBulan" aria-label="Bulan absensi"></div>
+    <section class="stats" id="paStats" aria-label="Ringkasan absensi"></section>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tanggal</th><th>Status</th><th>Masuk</th><th>Pulang</th></tr></thead>
+        <tbody id="paRows"></tbody>
+      </table>
+      <div class="empty" id="paEmpty" hidden>Belum ada data absensi pada bulan ini.</div>
+    </div>
+  </div>
+  <div id="pvSlip" hidden>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Periode</th><th class="num">Gaji pokok</th><th class="num">Total diterima</th><th>Dibayar</th><th></th></tr></thead>
+        <tbody id="psRows"></tbody>
+      </table>
+      <div class="empty" id="psEmpty" hidden>Belum ada slip gaji yang dibayarkan.</div>
+    </div>
+  </div>
+</div>
+
 <dialog id="dlg">
   <h2 id="dlgTitle">Tambah pegawai</h2>
   <form id="form" method="dialog" style="margin-top:14px">
@@ -178,7 +232,7 @@
       <label>Tanggal masuk<input id="pTgl" type="date"></label>
     </div>
     <div class="two">
-      <label>Email<input id="pEmail" type="email" maxlength="100"></label>
+      <label>Email (untuk pendaftaran akun pegawai)<input id="pEmail" type="email" maxlength="100"></label>
       <label>Telepon<input id="pTelp" type="tel" maxlength="30"></label>
     </div>
     <label>Gaji pokok (Rp)<input id="pGaji" type="number" min="0" step="any" value="0"></label>
