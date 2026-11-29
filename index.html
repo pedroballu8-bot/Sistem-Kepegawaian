@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kepegawaian Coffee Shop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="auth" id="auth">
+  <div class="auth-card">
+    <h1>☕ Kepegawaian Coffee Shop</h1>
+    <p class="sub">Masuk atau buat akun untuk mengelola pegawai coffee shop.</p>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabLogin" aria-selected="true">Masuk</button>
+      <button type="button" role="tab" id="tabReg" aria-selected="false">Daftar</button>
+    </div>
+    <form id="loginForm" autocomplete="on">
+      <label>Email<input id="lUser" type="email" autocomplete="email" required></label>
+      <label>Kata sandi<input id="lPass" type="password" autocomplete="current-password" required></label>
+      <p class="err" id="lErr" role="alert"></p>
+      <button type="submit" class="primary">Masuk</button>
+    </form>
+    <form id="regForm" autocomplete="on" hidden>
+      <label>Nama lengkap<input id="rNama" autocomplete="name" maxlength="60" required></label>
+      <label>Email<input id="rUser" type="email" autocomplete="email" required></label>
+      <label>Kata sandi<input id="rPass" type="password" autocomplete="new-password" minlength="6" placeholder="minimal 6 karakter" required></label>
+      <label>Ulangi kata sandi<input id="rPass2" type="password" autocomplete="new-password" required></label>
+      <p class="err" id="rErr" role="alert"></p>
+      <button type="submit" class="primary">Buat akun</button>
+    </form>
+    <p class="hint">Akun dan data tersimpan di database Supabase.</p>
+  </div>
+</main>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <div>
+      <h1>☕ Kepegawaian Coffee Shop</h1>
+      <p>Kelola data pegawai, bagian, jadwal shift, dan absensi coffee shop.</p>
+    </div>
+    <div class="userbox">
+      <span id="userLabel"></span>
+      <button id="btnLogout">Keluar</button>
+      <button class="primary" id="btnAdd">Tambah pegawai</button>
+    </div>
+  </header>
+  <nav class="nav" aria-label="Menu">
+    <button type="button" data-view="dash" aria-selected="true">Dashboard</button>
+    <button type="button" data-view="pegawai" aria-selected="false">Pegawai</button>
+    <button type="button" data-view="absensi" aria-selected="false">Absensi</button>
+    <button type="button" data-view="jadwal" aria-selected="false">Jadwal kerja</button>
+    <button type="button" data-view="gaji" aria-selected="false">Penggajian</button>
+    <button type="button" data-view="laporan" aria-selected="false">Laporan</button>
+  </nav>
+
+  <div id="viewDash">
+    <section class="stats" aria-label="Ringkasan">
+      <div class="stat"><b id="sTotal">0</b><span>Total pegawai</span></div>
+      <div class="stat"><b id="sAktif">0</b><span>Pegawai aktif</span></div>
+      <div class="stat"><b id="sDept">0</b><span>Bagian</span></div>
+      <div class="stat"><b id="sHadir">0</b><span>Hadir hari ini</span></div>
+      <div class="stat"><b id="sGaji">Rp0</b><span>Gaji pokok pegawai aktif</span></div>
+    </section>
+    <div class="panels">
+      <section class="panel"><h2>Pegawai aktif per bagian</h2><div id="deptList"></div></section>
+      <section class="panel"><h2>Status kerja pegawai aktif</h2><div id="statusList"></div></section>
+      <section class="panel wide"><h2>Pegawai terbaru</h2><ul id="recent" class="plain"></ul></section>
+    </div>
+  </div>
+
+  <div id="viewPegawai" hidden>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Cari nama, NIP, atau jabatan" aria-label="Cari pegawai">
+      <select id="fDept" aria-label="Filter bagian"><option value="">Semua bagian</option></select>
+      <select id="fStatus" aria-label="Filter status kerja">
+        <option value="">Semua status kerja</option><option>Tetap</option><option>Kontrak</option><option>Magang</option>
+      </select>
+      <select id="fAktif" aria-label="Filter keaktifan">
+        <option value="">Aktif dan nonaktif</option><option value="1">Aktif</option><option value="0">Nonaktif</option>
+      </select>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th><button data-sort="nama">Pegawai</button></th>
+            <th><button data-sort="departemen">Jabatan dan bagian</button></th>
+            <th>Status</th>
+            <th><button data-sort="tanggal_masuk">Tanggal masuk</button></th>
+            <th class="num"><button data-sort="gaji">Gaji pokok</button></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden>Belum ada pegawai yang cocok. Klik “Tambah pegawai” untuk mulai mencatat.</div>
+    </div>
+  </div>
+
+  <div id="viewAbsensi" hidden>
+    <div class="tools">
+      <input type="date" id="aTgl" aria-label="Tanggal absensi">
+      <button type="button" id="aHariIni">Hari ini</button>
+    </div>
+    <section class="stats" id="aStats" aria-label="Ringkasan absensi"></section>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Pegawai</th><th>Jadwal</th><th>Status</th><th>Masuk</th><th>Pulang</th><th></th></tr></thead>
+        <tbody id="aRows"></tbody>
+      </table>
+      <div class="empty" id="aEmpty" hidden>Belum ada pegawai aktif. Tambahkan pegawai di menu Pegawai.</div>
+    </div>
+    <p class="hint">Tombol Masuk dan Pulang mencatat jam sekarang dan hanya berlaku untuk hari ini. Untuk tanggal lain, ubah statusnya langsung. Terlambat dihitung 15 menit setelah jam mulai shift.</p>
+  </div>
+
+  <div id="viewJadwal" hidden>
+    <div class="tools">
+      <button type="button" id="jPrev">Minggu sebelumnya</button>
+      <button type="button" id="jIni">Minggu ini</button>
+      <button type="button" id="jNext">Minggu berikutnya</button>
+      <span class="muted" id="jLabel"></span>
+    </div>
+    <div class="table-scroll">
+      <table><thead id="jHead"></thead><tbody id="jRows"></tbody></table>
+      <div class="empty" id="jEmpty" hidden>Belum ada pegawai aktif. Tambahkan pegawai di menu Pegawai.</div>
+    </div>
+    <p class="hint">Pagi 07.00 sampai 15.00, Siang 11.00 sampai 19.00, Malam 15.00 sampai 23.00. Pilihan shift tersimpan otomatis.</p>
+  </div>
+
+  <div id="viewGaji" hidden>
+    <div class="tools">
+      <input type="month" id="gBulan" aria-label="Periode gaji">
+      <button type="button" class="primary" id="gHitung">Hitung gaji bulan ini</button>
+    </div>
+    <section class="stats" id="gStats" aria-label="Ringkasan gaji"></section>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Pegawai</th><th class="num">Gaji pokok</th><th class="num">Tunjangan</th><th class="num">Bonus</th><th class="num">Potongan alpa</th><th class="num">Potongan lain</th><th class="num">Total</th><th>Status</th><th></th></tr></thead>
+        <tbody id="gRows"></tbody>
+      </table>
+      <div class="empty" id="gEmpty" hidden>Belum ada slip gaji untuk periode ini. Klik “Hitung gaji bulan ini”.</div>
+    </div>
+    <p class="hint">Gaji pokok diambil dari data pegawai. Potongan alpa dihitung gaji pokok dibagi 26 hari kerja dikali jumlah alpa pada absensi bulan itu. Tunjangan, bonus, dan potongan bisa diubah sebelum slip ditandai dibayar.</p>
+  </div>
+
+  <div id="viewLaporan" hidden>
+    <div class="tools">
+      <select id="lJenis" aria-label="Jenis laporan">
+        <option value="pegawai">Daftar pegawai</option>
+        <option value="absensi">Rekap absensi bulanan</option>
+        <option value="gaji">Rekap penggajian bulanan</option>
+      </select>
+      <input type="month" id="lBulan" aria-label="Periode laporan" hidden>
+      <button type="button" class="primary" id="lCetak">Cetak atau simpan PDF</button>
+    </div>
+    <div class="table-scroll"><div id="lOut" class="lapbox"></div></div>
+    <p class="hint">Pada jendela cetak, pilih printer “Simpan sebagai PDF” untuk membuat file PDF.</p>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <h2 id="dlgTitle">Tambah pegawai</h2>
+  <form id="form" method="dialog" style="margin-top:14px">
+    <div class="two">
+      <label>NIP<input id="pNip" maxlength="30" required></label>
+      <label>Nama lengkap<input id="pNama" maxlength="80" required></label>
+    </div>
+    <div class="two">
+      <label>Jabatan<input id="pJabatan" list="jabOpts" maxlength="60" placeholder="mis. Barista"></label>
+      <label>Bagian<input id="pDept" list="deptOpts" maxlength="60" placeholder="mis. Bar"></label>
+    </div>
+    <datalist id="deptOpts"></datalist>
+    <datalist id="jabOpts"><option value="Barista"><option value="Kasir"><option value="Pelayan"><option value="Koki"><option value="Supervisor"><option value="Manajer"></datalist>
+    <div class="two">
+      <label>Status kerja<select id="pStatus"><option>Tetap</option><option>Kontrak</option><option>Magang</option></select></label>
+      <label>Tanggal masuk<input id="pTgl" type="date"></label>
+    </div>
+    <div class="two">
+      <label>Email<input id="pEmail" type="email" maxlength="100"></label>
+      <label>Telepon<input id="pTelp" type="tel" maxlength="30"></label>
+    </div>
+    <label>Gaji pokok (Rp)<input id="pGaji" type="number" min="0" step="any" value="0"></label>
+    <label class="chk"><input type="checkbox" id="pAktif" checked>Pegawai aktif</label>
+    <p class="err" id="pErr" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="btnCancel">Batal</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<style id="pageStyle"></style>
+<div id="printArea" class="print-only"></div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
