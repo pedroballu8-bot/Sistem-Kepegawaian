@@ -32,7 +32,6 @@
       <label>Email<input id="rUser" type="email" autocomplete="email" required></label>
       <label>Kata sandi<input id="rPass" type="password" autocomplete="new-password" minlength="6" placeholder="minimal 6 karakter" required></label>
       <label>Ulangi kata sandi<input id="rPass2" type="password" autocomplete="new-password" required></label>
-      <label data-role="admin">Kode admin<input id="rKode" type="password" autocomplete="off"></label>
       <p class="err" id="rErr" role="alert"></p>
       <button type="submit" class="primary">Buat akun</button>
     </form>
@@ -181,6 +180,7 @@
   </nav>
   <div id="pvHome">
     <section class="stats" id="pProfil" aria-label="Profil"></section>
+    <section class="panel" style="margin-bottom:12px"><h2>Data diri</h2><div id="pDetail"></div></section>
     <section class="panel">
       <h2>Jadwal kerja</h2>
       <div class="tools">
@@ -217,6 +217,7 @@
 <dialog id="dlg">
   <h2 id="dlgTitle">Tambah pegawai</h2>
   <form id="form" method="dialog" style="margin-top:14px">
+    <h3 class="fsec">Data kepegawaian</h3>
     <div class="two">
       <label>NIP<input id="pNip" maxlength="30" required></label>
       <label>Nama lengkap<input id="pNama" maxlength="80" required></label>
@@ -231,11 +232,40 @@
       <label>Status kerja<select id="pStatus"><option>Tetap</option><option>Kontrak</option><option>Magang</option></select></label>
       <label>Tanggal masuk<input id="pTgl" type="date"></label>
     </div>
+    <label>Gaji pokok (Rp)<input id="pGaji" type="number" min="0" step="any" value="0"></label>
+
+    <h3 class="fsec">Data pribadi</h3>
+    <div class="two">
+      <label>NIK (16 digit)<input id="pNik" inputmode="numeric" maxlength="16" placeholder="opsional"></label>
+      <label>Jenis kelamin<select id="pJk"><option value="">-</option><option>Laki-laki</option><option>Perempuan</option></select></label>
+    </div>
+    <div class="two">
+      <label>Tempat lahir<input id="pTmp" maxlength="60"></label>
+      <label>Tanggal lahir<input id="pTglLahir" type="date"></label>
+    </div>
+    <div class="two">
+      <label>Status pernikahan<select id="pNikah"><option value="">-</option><option>Belum menikah</option><option>Menikah</option><option>Cerai</option></select></label>
+      <label>Pendidikan terakhir<select id="pPend"><option value="">-</option><option>SMP</option><option>SMA/SMK</option><option>D3</option><option>S1</option><option>S2</option></select></label>
+    </div>
+    <label>Alamat<textarea id="pAlamat" rows="2" maxlength="200"></textarea></label>
+
+    <h3 class="fsec">Kontak</h3>
     <div class="two">
       <label>Email (untuk pendaftaran akun pegawai)<input id="pEmail" type="email" maxlength="100"></label>
       <label>Telepon<input id="pTelp" type="tel" maxlength="30"></label>
     </div>
-    <label>Gaji pokok (Rp)<input id="pGaji" type="number" min="0" step="any" value="0"></label>
+    <div class="two">
+      <label>Kontak darurat (nama)<input id="pDarNama" maxlength="60"></label>
+      <label>Kontak darurat (telepon)<input id="pDarTelp" type="tel" maxlength="30"></label>
+    </div>
+
+    <h3 class="fsec">Rekening gaji</h3>
+    <div class="two">
+      <label>Bank<input id="pBank" list="bankOpts" maxlength="40" placeholder="mis. BCA"></label>
+      <label>Nomor rekening<input id="pRek" inputmode="numeric" maxlength="30"></label>
+    </div>
+    <datalist id="bankOpts"><option value="BCA"><option value="BRI"><option value="BNI"><option value="Mandiri"><option value="BTN"><option value="BSI"></datalist>
+
     <label class="chk"><input type="checkbox" id="pAktif" checked>Pegawai aktif</label>
     <p class="err" id="pErr" role="alert"></p>
     <div class="actions">
@@ -243,6 +273,15 @@
       <button type="submit" class="primary">Simpan</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlgD">
+  <h2>Detail pegawai</h2>
+  <div id="dBody" style="margin-top:14px"></div>
+  <div class="actions" style="margin-top:16px">
+    <button type="button" id="dTutup">Tutup</button>
+    <button type="button" class="primary" id="dUbah">Ubah</button>
+  </div>
 </dialog>
 
 <style id="pageStyle"></style>

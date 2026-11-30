@@ -165,3 +165,24 @@ dialog{max-height:92vh;overflow:auto}
   #printArea{display:block !important}
   :root{padding:0 !important}
 }
+
+/* ===== Dashboard rapi: isi pas di kotak ===== */
+.stats{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.stat{min-width:0}
+.stat b{font-size:clamp(1.25rem,1.05rem + .7vw,1.7rem);overflow-wrap:anywhere}
+.panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel{min-width:0}
+.panel.wide{grid-column:1/-1}
+.hrow{grid-template-columns:minmax(80px,130px) minmax(0,1fr) 36px;gap:12px}
+.hrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar{width:100%}
+@media (max-width:760px){.panels{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== Data pegawai lengkap ===== */
+#dlg{width:min(680px,calc(100% - 24px))}
+#dlgD{width:min(760px,calc(100% - 24px))}
+.fsec{margin:10px 0 0;font-size:.95rem;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:4px}
+label textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-weight:400;resize:vertical;color:inherit}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 22px;margin:0}
+.dl dt{color:var(--muted);font-size:.85rem}
+.dl dd{margin:0;font-weight:600;overflow-wrap:anywhere}

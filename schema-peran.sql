@@ -1,7 +1,6 @@
 -- PERAN: ADMIN DAN PEGAWAI
 -- Jalankan SETELAH schema.sql, schema-absensi.sql, dan schema-gaji.sql.
--- SEBELUM Run: ganti 'GANTI-KODE-ADMIN' di bawah dengan kode rahasia pilihanmu
--- (kode ini diminta saat admin mendaftar). Pendaftaran admin DITOLAK selama kode belum diganti.
+-- Lanjutkan dengan schema-tanpa-kode.sql (menghapus kode admin: admin pertama mendaftar tanpa kode).
 
 create table public.profil (
   id uuid primary key references auth.users(id) on delete cascade,

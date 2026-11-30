@@ -52,3 +52,17 @@ Login terpisah admin dan pegawai (v4)
 4. Pegawai: pilih peran "Pegawai", tab Daftar, isi NIP dan email yang SAMA dengan data dari admin.
    Pegawai hanya bisa melihat profil, jadwal, absensi, dan slip gaji miliknya (slip yang sudah Dibayar).
 5. Di tabel Pegawai (admin), tulisan "Akun aktif" menandai pegawai yang sudah mendaftar.
+
+Tanpa kode admin (v5)
+- Kode admin dihapus. Langkah "ganti GANTI-KODE-ADMIN" di bagian v4 tidak diperlukan lagi.
+- Jalankan schema-tanpa-kode.sql SETELAH schema-peran.sql.
+- Admin pertama mendaftar (atau login, untuk akun lama) tanpa kode. Setelah ada admin, pendaftaran admin baru ditutup.
+- Menambah admin lain: jalankan perintah update di bagian bawah schema-tanpa-kode.sql.
+
+Data pegawai lengkap (v6)
+- Jalankan schema-data-lengkap.sql satu kali di SQL Editor (menambah kolom: NIK, jenis kelamin, tempat dan tanggal lahir,
+  status pernikahan, pendidikan, alamat, kontak darurat, bank dan nomor rekening). Data lama tetap aman.
+- Form Tambah/Ubah pegawai dibagi: Data kepegawaian, Data pribadi, Kontak, Rekening gaji.
+- Tombol Detail di tabel Pegawai menampilkan semua data. Pegawai melihat data dirinya di Portal Pegawai.
+- Opsional: data-lengkap-50.sql mengisi data lengkap fiktif untuk 50 pegawai contoh.
+- Data NIK dan rekening bersifat pribadi: jangan simpan data asli di project yang dibagikan.

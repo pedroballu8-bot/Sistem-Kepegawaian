@@ -8,6 +8,12 @@
   var rows = [], editId = null, sort = { key: "nama", dir: 1 };
   var $ = function(id){ return document.getElementById(id); };
   var rupiah = function(n){ return "Rp" + Math.round(Number(n) || 0).toLocaleString("id-ID"); };
+  function rupiahRingkas(n){
+    n = Math.round(Number(n) || 0);
+    if (n >= 1e9) return "Rp" + (n / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " miliar";
+    if (n >= 1e6) return "Rp" + (n / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " jt";
+    return rupiah(n);
+  }
   function esc(s){
     return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
       return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
@@ -56,7 +62,8 @@
     $("sTotal").textContent = rows.length;
     $("sAktif").textContent = aktif.length;
     $("sDept").textContent = new Set(rows.map(function(r){ return r.departemen; }).filter(Boolean)).size;
-    $("sGaji").textContent = rupiah(aktif.reduce(function(a, r){ return a + Number(r.gaji || 0); }, 0));
+    var totGaji = aktif.reduce(function(a, r){ return a + Number(r.gaji || 0); }, 0);
+    $("sGaji").textContent = rupiahRingkas(totGaji); $("sGaji").title = rupiah(totGaji);
     $("deptList").innerHTML = bars(countBy(aktif, "departemen", "Tanpa bagian"));
     $("statusList").innerHTML = bars(countBy(aktif, "status_kerja", "Tanpa status"));
 
@@ -96,7 +103,7 @@
           (r.aktif ? "" : ' <span class="badge out">Nonaktif</span>') + '</td>' +
         '<td>' + fmtTgl(r.tanggal_masuk) + '</td>' +
         '<td class="num">' + rupiah(r.gaji) + '</td>' +
-        '<td><div class="row-actions"><button data-act="edit" data-id="' + r.id + '">Ubah</button>' +
+        '<td><div class="row-actions"><button data-act="detail" data-id="' + r.id + '">Detail</button><button data-act="edit" data-id="' + r.id + '">Ubah</button>' +
           '<button class="danger" data-act="del" data-id="' + r.id + '">Hapus</button></div></td></tr>';
     }).join("");
     $("empty").hidden = list.length > 0;
@@ -132,6 +139,12 @@
     $("pEmail").value = r ? r.email : "";
     $("pTelp").value = r ? r.telepon : "";
     $("pGaji").value = r ? r.gaji : 0;
+    $("pNik").value = r ? r.nik : ""; $("pJk").value = r ? r.jenis_kelamin : "";
+    $("pTmp").value = r ? r.tempat_lahir : ""; $("pTglLahir").value = r ? (r.tanggal_lahir || "") : "";
+    $("pNikah").value = r ? r.status_nikah : ""; $("pPend").value = r ? r.pendidikan : "";
+    $("pAlamat").value = r ? r.alamat : "";
+    $("pDarNama").value = r ? r.kontak_darurat_nama : ""; $("pDarTelp").value = r ? r.kontak_darurat_telepon : "";
+    $("pBank").value = r ? r.bank : ""; $("pRek").value = r ? r.no_rekening : "";
     $("pAktif").checked = r ? r.aktif : true;
     $("pErr").textContent = "";
     $("dlg").showModal();
@@ -147,8 +160,13 @@
       jabatan: $("pJabatan").value.trim(), departemen: $("pDept").value.trim(),
       status_kerja: $("pStatus").value, tanggal_masuk: $("pTgl").value || null,
       email: $("pEmail").value.trim(), telepon: $("pTelp").value.trim(),
-      gaji: Math.max(0, parseFloat($("pGaji").value) || 0), aktif: $("pAktif").checked
+      gaji: Math.max(0, parseFloat($("pGaji").value) || 0), aktif: $("pAktif").checked,
+      nik: $("pNik").value.trim(), jenis_kelamin: $("pJk").value, tempat_lahir: $("pTmp").value.trim(),
+      tanggal_lahir: $("pTglLahir").value || null, status_nikah: $("pNikah").value, pendidikan: $("pPend").value,
+      alamat: $("pAlamat").value.trim(), kontak_darurat_nama: $("pDarNama").value.trim(),
+      kontak_darurat_telepon: $("pDarTelp").value.trim(), bank: $("pBank").value.trim(), no_rekening: $("pRek").value.trim()
     };
+    if (data.nik && !/^[0-9]{16}$/.test(data.nik)) { $("pErr").textContent = "NIK harus 16 digit angka."; return; }
     if (!data.nip || !data.nama) { $("pErr").textContent = "NIP dan nama wajib diisi."; return; }
     var wasEdit = editId;
     var req = wasEdit ? db.from("pegawai").update(data).eq("id", wasEdit) : db.from("pegawai").insert(data);
@@ -168,6 +186,7 @@
     if (!b) return;
     var r = rows.find(function(x){ return x.id === b.dataset.id; });
     if (!r) return;
+    if (b.dataset.act === "detail") { showDetail(r); return; }
     if (b.dataset.act === "edit") { openForm(r); return; }
     if (!confirm("Hapus data “" + r.nama + "”? Tindakan ini tidak bisa dibatalkan.")) return;
     db.from("pegawai").delete().eq("id", r.id).then(function(res){
@@ -363,7 +382,7 @@
     var list = gajiRows.slice().sort(byNama);
     var total = list.reduce(function(s, g){ return s + Number(g.total); }, 0);
     var bayar = list.filter(function(g){ return g.status === "Dibayar"; }).length;
-    $("gStats").innerHTML = [["Slip gaji", list.length], ["Total gaji bersih", rupiah(total)], ["Sudah dibayar", bayar], ["Belum dibayar", list.length - bayar]]
+    $("gStats").innerHTML = [["Slip gaji", list.length], ["Total gaji bersih", rupiahRingkas(total)], ["Sudah dibayar", bayar], ["Belum dibayar", list.length - bayar]]
       .map(function(x){ return '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join("");
     $("gRows").innerHTML = list.map(function(g){
       var paid = g.status === "Dibayar";
@@ -511,6 +530,29 @@
     });
   }
 
+  // ===== Detail data pegawai =====
+  function detailHtml(p){
+    var lahir = (p.tempat_lahir || p.tanggal_lahir) ? (p.tempat_lahir || "-") + ", " + fmtTgl(p.tanggal_lahir) : "";
+    var darurat = p.kontak_darurat_nama ? p.kontak_darurat_nama + (p.kontak_darurat_telepon ? " (" + p.kontak_darurat_telepon + ")" : "") : p.kontak_darurat_telepon;
+    var rek = p.bank || p.no_rekening ? [p.bank, p.no_rekening].filter(Boolean).join(" - ") : "";
+    var f = [["NIP", p.nip], ["Nama lengkap", p.nama], ["NIK", p.nik], ["Jenis kelamin", p.jenis_kelamin], ["Tempat, tanggal lahir", lahir],
+      ["Status pernikahan", p.status_nikah], ["Pendidikan terakhir", p.pendidikan], ["Alamat", p.alamat], ["Email", p.email], ["Telepon", p.telepon],
+      ["Kontak darurat", darurat], ["Jabatan", p.jabatan], ["Bagian", p.departemen], ["Status kerja", p.status_kerja],
+      ["Tanggal masuk", fmtTgl(p.tanggal_masuk)], ["Keaktifan", p.aktif ? "Aktif" : "Nonaktif"], ["Rekening gaji", rek], ["Gaji pokok", rupiah(p.gaji)]];
+    return '<dl class="dl">' + f.map(function(x){ return '<div><dt>' + x[0] + '</dt><dd>' + esc(x[1] || "-") + '</dd></div>'; }).join("") + '</dl>';
+  }
+  function showDetail(r){
+    $("dBody").innerHTML = detailHtml(r);
+    $("dUbah").dataset.id = r.id;
+    $("dlgD").showModal();
+  }
+  $("dTutup").addEventListener("click", function(){ $("dlgD").close(); });
+  $("dUbah").addEventListener("click", function(){
+    var r = rows.find(function(x){ return x.id === $("dUbah").dataset.id; });
+    $("dlgD").close();
+    if (r) openForm(r);
+  });
+
   // ===== Autentikasi dan peran =====
   var chosenRole = "admin", role = null, linked = new Set();
   function showTab(which){
@@ -526,8 +568,8 @@
     $("roleAdmin").setAttribute("aria-selected", adm);
     $("rolePegawai").setAttribute("aria-selected", !adm);
     document.querySelectorAll("[data-role]").forEach(function(el){ el.hidden = el.dataset.role !== chosenRole; });
-    $("rNip").required = !adm; $("rKode").required = adm;
-    $("authHint").textContent = adm ? "Pendaftaran admin memerlukan kode admin dari pemilik coffee shop."
+    $("rNip").required = !adm;
+    $("authHint").textContent = adm ? "Admin pertama mendaftar tanpa kode. Setelah ada admin, pendaftaran admin baru ditutup."
       : "Pendaftaran pegawai memerlukan NIP dan email yang sudah dicatat admin.";
     $("lErr").textContent = ""; $("rErr").textContent = "";
   }
@@ -542,7 +584,11 @@
   function enter(user, expect){
     return db.from("profil").select("role,nama,pegawai_id").eq("id", user.id).maybeSingle().then(function(res){
       var pr = res.data;
-      if (res.error || !pr) return deny("Akun ini belum terdaftar sebagai admin atau pegawai. Hubungi admin.");
+      if (res.error || !pr) {
+        var gagal = "Akun ini belum terdaftar sebagai admin atau pegawai. Hubungi admin.";
+        if (expect === "pegawai") return deny(gagal);
+        return db.rpc("jadikan_admin_pertama").then(function(r){ return r.data === true ? enter(user, expect) : deny(gagal); });
+      }
       if (expect && pr.role !== expect) return deny("Akun ini terdaftar sebagai " + pr.role + ". Pilih peran " + pr.role + " di atas.");
       role = pr.role;
       var nama = pr.nama || (user.user_metadata || {}).nama || user.email;
@@ -579,13 +625,13 @@
     if (pass.length < 6) { err.textContent = "Kata sandi minimal 6 karakter."; return; }
     if (pass !== $("rPass2").value) { err.textContent = "Kata sandi dan pengulangannya belum sama."; return; }
     var meta = { nama: $("rNama").value.trim(), peran: chosenRole };
-    if (chosenRole === "admin") meta.kode = $("rKode").value.trim(); else meta.nip = $("rNip").value.trim();
+    if (chosenRole !== "admin") meta.nip = $("rNip").value.trim();
     var peran = chosenRole;
     err.textContent = "Membuat akun...";
     db.auth.signUp({ email: $("rUser").value.trim(), password: pass, options: { data: meta } }).then(function(res){
       if (res.error) {
         err.textContent = /database error/i.test(res.error.message)
-          ? (peran === "admin" ? "Pendaftaran admin ditolak. Periksa kode admin." : "NIP dan email tidak cocok dengan data pegawai, atau pegawai ini sudah punya akun.")
+          ? (peran === "admin" ? "Pendaftaran admin ditutup karena sudah ada admin. Minta admin yang ada untuk menambahkan akunmu." : "NIP dan email tidak cocok dengan data pegawai, atau pegawai ini sudah punya akun.")
           : res.error.message;
         return;
       }
@@ -626,6 +672,7 @@
       $("pProfil").innerHTML = p ? [["Jabatan", p.jabatan || "-"], ["Bagian", p.departemen || "-"], ["Status kerja", p.status_kerja], ["Tanggal masuk", fmtTgl(p.tanggal_masuk)]]
         .map(function(x){ return '<div class="stat"><b style="font-size:1.25rem">' + esc(x[1]) + '</b><span>' + x[0] + '</span></div>'; }).join("")
         : '<p class="muted">Data pegawai tidak ditemukan. Hubungi admin.</p>';
+      $("pDetail").innerHTML = p ? detailHtml(p) : "";
       return loadPJadwal();
     });
   }
